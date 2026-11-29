@@ -1,0 +1,72 @@
+{
+  "community-group": {
+    "width": 1280,
+    "height": 720,
+    "bytes": 93464
+  },
+  "cake-leaders": {
+    "width": 1650,
+    "height": 2200,
+    "bytes": 133598
+  },
+  "cake-celebration": {
+    "width": 1536,
+    "height": 2048,
+    "bytes": 221712
+  },
+  "sabbath-school": {
+    "width": 1200,
+    "height": 1599,
+    "bytes": 113660
+  },
+  "women-terrace": {
+    "width": 1600,
+    "height": 1200,
+    "bytes": 218666
+  },
+  "park-circle": {
+    "width": 2000,
+    "height": 1126,
+    "bytes": 414140
+  },
+  "vespers-poster": {
+    "width": 1024,
+    "height": 1536,
+    "bytes": 189388
+  },
+  "picnic": {
+    "width": 2200,
+    "height": 1650,
+    "bytes": 756228
+  },
+  "choir-room": {
+    "width": 1600,
+    "height": 1200,
+    "bytes": 212140
+  },
+  "shared-lunch": {
+    "width": 1200,
+    "height": 1600,
+    "bytes": 164362
+  },
+  "choir-hall": {
+    "width": 2048,
+    "height": 1171,
+    "bytes": 196982
+  },
+  "evening-social": {
+    "width": 2200,
+    "height": 1650,
+    "bytes": 610350
+  },
+  "hall-organ-singing": {
+    "width": 1650,
+    "height": 2200,
+    "bytes": 331178
+  },
+  "hall-evening": {
+    "width": 1024,
+    "height": 768,
+    "bytes": 101032
+  }
+}
