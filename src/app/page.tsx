@@ -8,6 +8,7 @@ import {
   getToday,
   getTodaysVerse,
   getUpcoming,
+  getAnnouncements,
 } from "@/lib/content";
 import { churchJsonLd, pageMetadata } from "@/lib/seo";
 import { Container, ButtonLink, TextLink, Tbc, JsonLd } from "@/components/ui";
@@ -17,7 +18,7 @@ import { ProgrammeSections } from "@/components/Programme";
 import { EventList } from "@/components/EventList";
 import { VerseFeature } from "@/components/Verse";
 import { formatDay } from "@/lib/dates";
-import { mapsLink } from "@/content/site";
+import { mapsLinkOf } from "@/content/site";
 
 export const metadata: Metadata = {
   ...pageMetadata({
@@ -45,7 +46,7 @@ const sabbathSteps = [
 ];
 
 export default async function HomePage() {
-  const [site, programme, upcoming, verse, posts, today, ministries] = await Promise.all([
+  const [site, programme, upcoming, verse, posts, today, ministries, announcements] = await Promise.all([
     getSiteSettings(),
     getLatestProgramme(),
     getUpcoming(21),
@@ -53,12 +54,13 @@ export default async function HomePage() {
     getPosts(),
     getToday(),
     getMinistries(),
+    getAnnouncements(),
   ]);
   const isUpcoming = programme ? programme.date >= today : false;
 
   return (
     <>
-      <JsonLd data={churchJsonLd()} />
+      <JsonLd data={churchJsonLd(site)} />
 
       {/* ============ Hero: full-bleed photographs, slowly crossfading ============ */}
       <section aria-labelledby="hero-title" className="relative isolate flex min-h-[100svh] items-end overflow-hidden text-white">
@@ -89,7 +91,7 @@ export default async function HomePage() {
               <div>
                 <dt className="kicker kicker-light text-[1.15rem]">Find us</dt>
                 <dd>
-                  <a href={mapsLink} target="_blank" rel="noopener noreferrer" className="text-white underline decoration-gold-500/80 underline-offset-[5px] hover:decoration-white">
+                  <a href={mapsLinkOf(site)} target="_blank" rel="noopener noreferrer" className="text-white underline decoration-gold-500/80 underline-offset-[5px] hover:decoration-white">
                     {site.address.street}, {site.address.postalCode} {site.address.city}
                   </a>
                 </dd>
@@ -116,6 +118,35 @@ export default async function HomePage() {
             </Link>
           </Container>
         </div>
+      ) : null}
+
+      {/* ============ Announcements from the dashboard (only when there are some) ============ */}
+      {announcements.length ? (
+        <section aria-labelledby="announcements" className="border-b border-line py-16 sm:py-20">
+          <Container className="grid gap-10 lg:grid-cols-12">
+            <h2 id="announcements" className="text-[2.2rem] font-medium lg:col-span-3 lg:text-[2.6rem]">
+              Announcements
+            </h2>
+            <ul className="divide-y divide-line border-y border-line lg:col-span-9">
+              {announcements.slice(0, 4).map((a) => (
+                <li key={a.id} className="grid gap-2 py-6 sm:grid-cols-[8rem_1fr] sm:gap-8">
+                  <p className="text-[0.9375rem] text-muted tabular-nums lining-nums">
+                    {a.pinned ? <span className="font-semibold text-gold-700">Pinned</span> : formatDay(a.date, { weekday: undefined, year: undefined })}
+                  </p>
+                  <div>
+                    <h3 className="font-display text-[1.6rem] leading-tight font-medium text-navy-800">{a.title}</h3>
+                    <p className="mt-2 max-w-2xl whitespace-pre-line text-ink/85">{a.body}</p>
+                    {a.linkUrl ? (
+                      <a href={a.linkUrl} className="link-underline mt-3 inline-block font-semibold text-navy-800" {...(/^https?:/.test(a.linkUrl) ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
+                        {a.linkLabel ?? "Read more"}
+                      </a>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Container>
+        </section>
       ) : null}
 
       {/* ============ Introduction: an editorial statement and photographs ============ */}

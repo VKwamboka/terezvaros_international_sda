@@ -58,3 +58,27 @@ export function budapestOffset(iso: string): string {
   const m = name?.match(/GMT([+-]\d{2}:\d{2})/);
   return m ? m[1] : "+01:00";
 }
+
+/** ISO timestamp for a moment n days before now (server-side, request time). */
+export function isoDaysAgo(days: number): string {
+  return new Date(Date.now() - days * 864e5).toISOString();
+}
+
+export function yearOf(iso: string): string {
+  return iso.slice(0, 4);
+}
+
+/** "YYYY-MM-DDTHH:MM" in Budapest, the format of datetime-local inputs. */
+export function budapestNowLocal(now = new Date()): string {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(now)
+      .map((x) => [x.type, x.value]),
+  );
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
+/** "5 Dec 2026, 19:00" from a datetime-local value. */
+export function formatLocalDateTime(local: string): string {
+  return `${formatDay(local.slice(0, 10), { weekday: undefined })}, ${local.slice(11, 16)}`;
+}

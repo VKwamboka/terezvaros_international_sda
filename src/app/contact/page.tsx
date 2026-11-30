@@ -3,7 +3,7 @@ import { pageMetadata } from "@/lib/seo";
 import { Container, PageIntro, Tbc } from "@/components/ui";
 import { ContactForm } from "@/components/forms";
 import { MapEmbed } from "@/components/MapEmbed";
-import { fullAddress, mapsEmbed, mapsLink } from "@/content/site";
+import { addressOf, mapsEmbedOf, mapsLinkOf } from "@/content/site";
 
 export const metadata = pageMetadata({
   title: "Contact us",
@@ -24,8 +24,8 @@ export default async function ContactPage() {
               <div>
                 <dt className="text-sm text-muted">Address</dt>
                 <dd className="mt-1 text-lg">
-                  <a href={mapsLink} target="_blank" rel="noopener noreferrer" className="link-underline">
-                    {fullAddress}
+                  <a href={mapsLinkOf(site)} target="_blank" rel="noopener noreferrer" className="link-underline">
+                    {addressOf(site)}
                   </a>
                 </dd>
               </div>
@@ -61,7 +61,7 @@ export default async function ContactPage() {
               </div>
             </dl>
             <div className="mt-10 overflow-hidden rounded-sm">
-              <MapEmbed embedUrl={mapsEmbed} linkUrl={mapsLink} address={fullAddress} />
+              <MapEmbed embedUrl={mapsEmbedOf(site)} linkUrl={mapsLinkOf(site)} address={addressOf(site)} />
             </div>
           </div>
           <div className="lg:col-span-6 lg:col-start-7">

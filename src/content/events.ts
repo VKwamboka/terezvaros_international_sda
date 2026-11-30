@@ -21,6 +21,8 @@ export const categoryLabels: Record<EventCategory, string> = {
   outreach: "Community outreach",
 };
 
+import type { ImageRef } from "./images";
+
 export type ChurchEvent = {
   slug: string;
   title: string;
@@ -35,8 +37,11 @@ export type ChurchEvent = {
   end?: string;
   location?: string;
   onlineUrl?: string | null;
-  image?: string;
+  image?: ImageRef;
   registration?: string;
+  /** Set by the dashboard: cancelled or completed events show a notice. */
+  state?: "scheduled" | "completed" | "cancelled";
+  stateNote?: string | null;
 };
 
 export const events: ChurchEvent[] = [

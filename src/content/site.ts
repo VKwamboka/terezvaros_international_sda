@@ -60,10 +60,12 @@ export const site: SiteSettings = {
   language: "English",
 };
 
-export const fullAddress = `${site.address.street}, ${site.address.postalCode} ${site.address.city}, ${site.address.country}`;
+/** Address and map links for any version of the settings (the dashboard can change them). */
+export const addressOf = (s: SiteSettings) => `${s.address.street}, ${s.address.postalCode} ${s.address.city}, ${s.address.country}`;
+const mapsQueryOf = (s: SiteSettings) => encodeURIComponent(`${s.address.street}, ${s.address.postalCode} ${s.address.city}`);
+export const mapsLinkOf = (s: SiteSettings) => `https://www.google.com/maps/search/?api=1&query=${mapsQueryOf(s)}`;
+export const mapsEmbedOf = (s: SiteSettings) => `https://www.google.com/maps?q=${mapsQueryOf(s)}&output=embed`;
 
-export const mapsQuery = encodeURIComponent(
-  `${site.address.street}, ${site.address.postalCode} ${site.address.city}`,
-);
-export const mapsLink = `https://www.google.com/maps/search/?api=1&query=${mapsQuery}`;
-export const mapsEmbed = `https://www.google.com/maps?q=${mapsQuery}&output=embed`;
+export const fullAddress = addressOf(site);
+export const mapsLink = mapsLinkOf(site);
+export const mapsEmbed = mapsEmbedOf(site);

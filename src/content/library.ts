@@ -4,6 +4,8 @@
  * Phase 4 database tables of the same names.
  */
 
+import type { ImageRef } from "./images";
+
 // --- Daily Bible verses -------------------------------------------------
 // Samples use the King James Version (public domain). From Phase 4 admins
 // schedule NKJV verses, shown with the publisher's notice.
@@ -50,7 +52,7 @@ export type Post = {
   category: string;
   author: string;
   date: string;
-  image: string;
+  image: ImageRef;
   body: string[];
   isSample?: boolean;
 };
@@ -75,7 +77,7 @@ export const posts: Post[] = [
 ];
 
 // --- Ministries -------------------------------------------------------
-export type Ministry = { slug: string; name: string; summary: string; image?: string };
+export type Ministry = { slug: string; name: string; summary: string; image?: ImageRef };
 
 export const ministries: Ministry[] = [
   {
@@ -165,7 +167,7 @@ export const faqs: { q: string; a: string }[] = [
 ];
 
 // --- Gallery ------------------------------------------------------------
-export type Album = { slug: string; title: string; photos: { image: string; alt: string }[] };
+export type Album = { slug: string; title: string; photos: { image: ImageRef; alt: string }[] };
 
 export const albums: Album[] = [
   {
@@ -194,3 +196,30 @@ export const albums: Album[] = [
     ],
   },
 ];
+
+// --- Types for content that only exists in the dashboard -----------------
+export type Announcement = {
+  id: string;
+  title: string;
+  body: string;
+  linkUrl: string | null;
+  linkLabel: string | null;
+  image?: ImageRef;
+  pinned: boolean;
+  date: string;
+};
+
+export type Sermon = {
+  slug: string;
+  title: string;
+  preacher: string;
+  date: string;
+  scripture: string | null;
+  series: string | null;
+  summary: string | null;
+  videoUrl: string | null;
+  audioUrl: string | null;
+  image?: ImageRef;
+};
+
+export type PublishedTestimony = { id: string; name: string | null; body: string; date: string };

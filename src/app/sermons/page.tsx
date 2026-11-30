@@ -1,4 +1,5 @@
-import { getSiteSettings } from "@/lib/content";
+import { getSermons, getSiteSettings } from "@/lib/content";
+import { dayNumber, monthShort, yearOf } from "@/lib/dates";
 import { pageMetadata } from "@/lib/seo";
 import { Container, PageIntro } from "@/components/ui";
 import { Photo } from "@/components/Photo";
@@ -26,7 +27,7 @@ function PlayMark({ size = "lg" }: { size?: "lg" | "md" }) {
 }
 
 export default async function SermonsPage() {
-  const site = await getSiteSettings();
+  const [site, sermons] = await Promise.all([getSiteSettings(), getSermons()]);
   const facebook = site.social.find((s) => s.label === "Facebook");
   const instagram = site.social.find((s) => s.label === "Instagram");
 
@@ -79,16 +80,63 @@ export default async function SermonsPage() {
                   </span>
                 </a>
               ) : null}
-              <div className="reveal flex flex-col justify-end border border-line bg-white p-8">
-                <p className="kicker">Coming to this page</p>
-                <p className="mt-3 text-muted">
-                  A searchable archive: each sermon with its speaker, date, Bible passage and a link to the recording.
-                </p>
-              </div>
+              {sermons.length ? null : (
+                <div className="reveal flex flex-col justify-end border border-line bg-white p-8">
+                  <p className="kicker">Coming to this page</p>
+                  <p className="mt-3 text-muted">
+                    A searchable archive: each sermon with its speaker, date, Bible passage and a link to the recording.
+                  </p>
+                </div>
+              )}
             </div>
           </div>
         </Container>
       </section>
+
+      {sermons.length ? (
+        <section className="pb-20 sm:pb-28" aria-labelledby="archive">
+          <Container>
+            <h2 id="archive" className="text-[2.4rem] font-medium sm:text-5xl">
+              Sermon archive
+            </h2>
+            <ul className="mt-10 border-t border-line">
+              {sermons.map((s) => {
+                const link = s.videoUrl ?? s.audioUrl;
+                return (
+                  <li key={s.slug} className="grid grid-cols-[4.75rem_1fr] gap-x-6 border-b border-line py-7 sm:grid-cols-[6rem_1fr_auto] sm:items-center">
+                    <span className="flex flex-col leading-none">
+                      <span className="font-display text-[3.4rem] leading-[0.9] font-medium text-navy-800 tabular-nums lining-nums">{dayNumber(s.date)}</span>
+                      <span className="mt-1 text-[0.8125rem] tracking-[0.04em] text-muted">
+                        {monthShort(s.date)} {yearOf(s.date)}
+                      </span>
+                    </span>
+                    <span>
+                      <span className="block font-display text-[1.75rem] leading-tight font-medium text-navy-800">{s.title}</span>
+                      <span className="mt-1.5 block text-[0.9375rem] text-muted">
+                        {s.preacher}
+                        {s.scripture ? `, ${s.scripture}` : ""}
+                        {s.series ? ` (${s.series})` : ""}
+                      </span>
+                      {s.summary ? <span className="mt-3 block max-w-2xl text-[0.9375rem]">{s.summary}</span> : null}
+                    </span>
+                    {link ? (
+                      <a
+                        href={link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="col-start-2 mt-4 justify-self-start rounded-full border border-gold-500/50 px-4 py-1.5 text-[0.9375rem] text-gold-700 no-underline hover:bg-gold-300/20 sm:col-start-3 sm:mt-0"
+                      >
+                        {s.videoUrl ? "Watch" : "Listen"}
+                        <span className="sr-only">: {s.title}</span>
+                      </a>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </Container>
+        </section>
+      ) : null}
     </>
   );
 }

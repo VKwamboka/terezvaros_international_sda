@@ -59,6 +59,9 @@ export function SiteHeader() {
 
   const solid = !overlay || scrolled;
 
+  // The admin area has its own header.
+  if (pathname.startsWith("/admin")) return null;
+
   return (
     <header
       className={`no-print inset-x-0 top-0 z-40 transition-[background-color,box-shadow,backdrop-filter] duration-500 ${
