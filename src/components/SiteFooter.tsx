@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getSiteSettings, getToday } from "@/lib/content";
-import { fullAddress, mapsLink } from "@/content/site";
+import { addressOf, mapsLinkOf } from "@/content/site";
 import { Container, ButtonLink } from "./ui";
 import { Wordmark } from "./Brand";
 import { NewsletterForm } from "./forms";
@@ -69,8 +69,8 @@ export async function SiteFooter() {
         <div className="lg:col-span-4">
           <Wordmark size="lg" />
           <address className="mt-8 text-[0.9375rem] not-italic leading-relaxed">
-            <a href={mapsLink} target="_blank" rel="noopener noreferrer" className="hover:text-white">
-              {fullAddress}
+            <a href={mapsLinkOf(site)} target="_blank" rel="noopener noreferrer" className="hover:text-white">
+              {addressOf(site)}
             </a>
             <br />
             <a href={`mailto:${site.email}`} className="hover:text-white">
@@ -118,7 +118,7 @@ export async function SiteFooter() {
             © {year} {site.name}. Part of the worldwide Seventh-day Adventist Church.
           </p>
           <div className="flex gap-6">
-            <span>Saturday {site.services[0].start}–{site.services[1].end}, Friday Vespers online</span>
+            <span>Saturday {site.services[0]?.start ?? "09:00"}–{site.services.at(-1)?.end ?? "16:30"}, Friday Vespers online</span>
             <Link href="/privacy" className="hover:text-white">
               Privacy notice
             </Link>

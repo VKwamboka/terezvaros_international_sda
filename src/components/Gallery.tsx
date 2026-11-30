@@ -2,9 +2,9 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
-import meta from "@/content/image-meta.json";
+import { imageKey, resolveImage, type ImageRef } from "@/content/images";
 
-type GalleryPhoto = { image: string; alt: string };
+type GalleryPhoto = { image: ImageRef; alt: string };
 
 /** Spans for a varied, editorial grid: a repeating rhythm of wide, tall and regular frames. */
 const rhythm = [
@@ -49,13 +49,13 @@ export function GalleryGrid({ photos }: { photos: GalleryPhoto[] }) {
   }, [active, close, step]);
 
   const current = active === null ? null : photos[active];
-  const info = current ? meta[current.image as keyof typeof meta] : null;
+  const info = current ? resolveImage(current.image) : null;
 
   return (
     <>
       <ul className="grid auto-rows-[15rem] grid-cols-1 gap-3 sm:auto-rows-[11rem] sm:grid-cols-6 lg:auto-rows-[13rem] lg:gap-4">
         {photos.map((p, i) => (
-          <li key={p.image} className={`reveal-image relative overflow-hidden ${
+          <li key={imageKey(p.image)} className={`reveal-image relative overflow-hidden ${
               i === photos.length - 1 && i % rhythm.length === 5 ? "sm:col-span-6 sm:row-span-2" : rhythm[i % rhythm.length]
             }`}>
             <button
@@ -68,7 +68,7 @@ export function GalleryGrid({ photos }: { photos: GalleryPhoto[] }) {
               aria-label={`View larger: ${p.alt}`}
             >
               <Image
-                src={`/images/${p.image}.webp`}
+                src={resolveImage(p.image)?.src ?? ""}
                 alt={p.alt}
                 fill
                 sizes="(min-width:1024px) 45vw, (min-width:640px) 60vw, 100vw"
@@ -103,8 +103,8 @@ export function GalleryGrid({ photos }: { photos: GalleryPhoto[] }) {
           </div>
           <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 sm:px-20" onClick={(e) => e.target === e.currentTarget && close()}>
             <Image
-              key={current.image}
-              src={`/images/${current.image}.webp`}
+              key={imageKey(current.image)}
+              src={info.src}
               alt={current.alt}
               width={info.width}
               height={info.height}

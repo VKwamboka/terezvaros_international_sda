@@ -1,9 +1,11 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getEvent, getEvents, getNextOccurrence } from "@/lib/content";
+import { getEvent, getEvents, getNextOccurrence, getSiteSettings } from "@/lib/content";
 import { pageMetadata, siteUrl } from "@/lib/seo";
 import { categoryLabels } from "@/content/events";
-import { fullAddress, site } from "@/content/site";
+import { addressOf } from "@/content/site";
+import { imagePath } from "@/content/images";
 import { Container, Breadcrumbs, JsonLd, ButtonLink, Tbc } from "@/components/ui";
 import { Photo } from "@/components/Photo";
 import { formatDay } from "@/lib/dates";
@@ -23,15 +25,17 @@ export async function generateMetadata({ params }: PageProps<"/events/[slug]">):
     title: event.title,
     description: event.summary,
     path: `/events/${event.slug}`,
-    image: event.image ? `/images/${event.image}.webp` : undefined,
+    image: imagePath(event.image),
   });
 }
 
-export default async function EventPage({ params }: PageProps<"/events/[slug]">) {
+async function EventPageContent({ params }: Pick<PageProps<"/events/[slug]">, "params">) {
   const { slug } = await params;
   const event = await getEvent(slug);
   if (!event) notFound();
-  const next = await getNextOccurrence(slug);
+  const [next, site] = await Promise.all([getNextOccurrence(slug), getSiteSettings()]);
+  const cancelled = event.state === "cancelled";
+  const poster = imagePath(event.image);
 
   const jsonLd = next
     ? {
@@ -41,7 +45,7 @@ export default async function EventPage({ params }: PageProps<"/events/[slug]">)
         description: event.summary,
         startDate: next.startIso,
         endDate: next.endIso,
-        eventStatus: "https://schema.org/EventScheduled",
+        eventStatus: cancelled ? "https://schema.org/EventCancelled" : "https://schema.org/EventScheduled",
         eventAttendanceMode:
           event.mode === "online"
             ? "https://schema.org/OnlineEventAttendanceMode"
@@ -62,7 +66,7 @@ export default async function EventPage({ params }: PageProps<"/events/[slug]">)
                   addressCountry: site.address.countryCode,
                 },
               },
-        image: event.image ? [`${siteUrl}/images/${event.image}.webp`] : undefined,
+        image: poster ? [poster.startsWith("http") ? poster : `${siteUrl}${poster}`] : undefined,
         organizer: { "@type": "Organization", name: site.name, url: siteUrl },
         isAccessibleForFree: true,
       }
@@ -79,6 +83,12 @@ export default async function EventPage({ params }: PageProps<"/events/[slug]">)
               <p className="font-semibold text-gold-700">{categoryLabels[event.category]}</p>
               <h1 className="mt-2 text-4xl sm:text-5xl">{event.title}</h1>
               <p className="mt-5 text-lg text-muted">{event.summary}</p>
+              {cancelled || event.state === "completed" ? (
+                <p role="status" className={`mt-6 rounded-md px-4 py-3 text-[0.9375rem] ${cancelled ? "bg-red-50 text-red-900" : "bg-gold-300/25 text-navy-800"}`}>
+                  <strong>{cancelled ? "This event is cancelled." : "This event has taken place."}</strong>
+                  {event.stateNote ? ` ${event.stateNote}` : null}
+                </p>
+              ) : null}
 
               <dl className="mt-8 grid grid-cols-[7rem_1fr] gap-x-4 gap-y-3 border-y border-line py-6">
                 {event.recurrence ? (
@@ -88,8 +98,16 @@ export default async function EventPage({ params }: PageProps<"/events/[slug]">)
                       Every {weekdays[event.recurrence.weekday]}, {event.recurrence.start}–{event.recurrence.end}
                     </dd>
                   </>
+                ) : event.start ? (
+                  <>
+                    <dt className="text-muted">When</dt>
+                    <dd className="font-semibold">
+                      {formatDay(event.start.slice(0, 10))}, {event.start.slice(11, 16)}
+                      {event.end ? `–${event.end.slice(11, 16)}` : ""}
+                    </dd>
+                  </>
                 ) : null}
-                {next ? (
+                {next && event.recurrence ? (
                   <>
                     <dt className="text-muted">Next</dt>
                     <dd>{formatDay(next.date)}</dd>
@@ -108,13 +126,21 @@ export default async function EventPage({ params }: PageProps<"/events/[slug]">)
                       </>
                     )
                   ) : (
-                    (event.location ?? fullAddress)
+                    (event.location ?? addressOf(site))
                   )}
                 </dd>
                 {event.registration ? (
                   <>
                     <dt className="text-muted">Registration</dt>
-                    <dd>{event.registration}</dd>
+                    <dd>
+                      {/^https?:\/\//.test(event.registration) ? (
+                        <a href={event.registration} target="_blank" rel="noopener noreferrer" className="link-underline font-semibold">
+                          Register
+                        </a>
+                      ) : (
+                        event.registration
+                      )}
+                    </dd>
                   </>
                 ) : null}
               </dl>
@@ -135,7 +161,13 @@ export default async function EventPage({ params }: PageProps<"/events/[slug]">)
               <div className="lg:col-span-4 lg:col-start-9">
                 <Photo
                   name={event.image}
-                  alt={event.slug === "online-vespers" ? "Poster for an online Vespers evening, topic Remember Lot's Wife" : "The worship hall during a Sabbath service"}
+                  alt={
+                    typeof event.image !== "string"
+                      ? `Poster for ${event.title}`
+                      : event.slug === "online-vespers"
+                        ? "Poster for an online Vespers evening, topic Remember Lot's Wife"
+                        : "The worship hall during a Sabbath service"
+                  }
                   sizes="(min-width:1024px) 33vw, 100vw"
                   className="h-auto w-full rounded-sm"
                 />
@@ -145,5 +177,18 @@ export default async function EventPage({ params }: PageProps<"/events/[slug]">)
         </Container>
       </article>
     </>
+  );
+}
+
+/**
+ * Pages listed by generateStaticParams are prerendered in full. Anything
+ * published after the last build gets the page shell straight away while
+ * its content renders, and is cached for the next visitor.
+ */
+export default function EventPage(props: PageProps<"/events/[slug]">) {
+  return (
+    <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>
+      <EventPageContent params={props.params} />
+    </Suspense>
   );
 }

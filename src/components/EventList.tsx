@@ -35,17 +35,24 @@ export function EventList({ items, dark = false }: { items: Occurrence[]; dark?:
               </span>
               <span className={`mt-1.5 block text-[0.9375rem] ${dark ? "text-white/65" : "text-muted"}`}>
                 <span className="tabular-nums lining-nums">
-                  {o.start}–{o.end}
+                  {o.start}
+                  {o.end ? `–${o.end}` : ""}
                 </span>
-                , {o.event.mode === "online" ? "on Google Meet" : "at Székely Bertalan u. 13"}
+                , {o.event.mode === "online" ? "on Google Meet" : `at ${o.event.location?.split(",")[0] ?? "Székely Bertalan u. 13"}`}
               </span>
             </span>
             <span
               className={`col-start-2 mt-3 justify-self-start rounded-full border px-3 py-1 text-[0.8125rem] sm:col-start-3 sm:mt-0 ${
-                dark ? "border-white/25 text-gold-300" : "border-gold-500/50 text-gold-700"
+                o.event.state === "cancelled"
+                  ? dark
+                    ? "border-red-300/50 text-red-200"
+                    : "border-red-800/40 text-red-800"
+                  : dark
+                    ? "border-white/25 text-gold-300"
+                    : "border-gold-500/50 text-gold-700"
               }`}
             >
-              {modeLabel[o.event.mode]}
+              {o.event.state === "cancelled" ? "Cancelled" : modeLabel[o.event.mode]}
             </span>
           </Link>
         </li>

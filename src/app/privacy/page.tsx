@@ -47,13 +47,14 @@ export default async function PrivacyPage() {
             <h2>Cookies</h2>
             <p>
               The website does not use analytics or advertising cookies. Google Maps and embedded videos load only after you
-              click to show them, because those services may set their own cookies.
+              click to show them, because those services may set their own cookies. The staff dashboard sets one essential
+              cookie to keep church staff signed in; visitors never receive it.
             </p>
 
             <h2>Services we use</h2>
             <p>
-              Supabase (database, EU region), Vercel (hosting), Resend (email) and Cloudflare Turnstile (spam protection)
-              process data on our behalf under data processing agreements.
+              Our website hosting and database providers (EU region), Resend (email) and Cloudflare Turnstile (spam
+              protection) process data on our behalf under data processing agreements.
             </p>
 
             <h2>Your rights</h2>

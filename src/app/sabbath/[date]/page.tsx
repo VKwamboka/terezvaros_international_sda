@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getProgramme, getProgrammes, getSiteSettings } from "@/lib/content";
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: PageProps<"/sabbath/[date]">)
   });
 }
 
-export default async function ProgrammePage({ params }: PageProps<"/sabbath/[date]">) {
+async function ProgrammePageContent({ params }: Pick<PageProps<"/sabbath/[date]">, "params">) {
   const { date } = await params;
   const [p, site] = await Promise.all([getProgramme(date), getSiteSettings()]);
   if (!p) notFound();
@@ -102,5 +103,18 @@ export default async function ProgrammePage({ params }: PageProps<"/sabbath/[dat
         ) : null}
       </Container>
     </article>
+  );
+}
+
+/**
+ * Pages listed by generateStaticParams are prerendered in full. Anything
+ * published after the last build gets the page shell straight away while
+ * its content renders, and is cached for the next visitor.
+ */
+export default function ProgrammePage(props: PageProps<"/sabbath/[date]">) {
+  return (
+    <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>
+      <ProgrammePageContent params={props.params} />
+    </Suspense>
   );
 }

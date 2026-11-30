@@ -3,6 +3,8 @@
  * church's bulletin for 29 August 2026. In Phase 4 these rows live in the
  * `sabbath_programmes` and `programme_items` tables.
  */
+import type { ImageRef } from "./images";
+
 export type ProgrammeSection = "early_morning" | "divine_service" | "afternoon";
 
 export type ProgrammeItem = {
@@ -25,6 +27,7 @@ export type SabbathProgramme = {
   announcements: string[];
   closingVerse?: { reference: string; text: string; translation: string };
   isSample?: boolean;
+  poster?: ImageRef;
 };
 
 export const sectionLabels: Record<ProgrammeSection, string> = {

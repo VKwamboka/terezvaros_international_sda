@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { site, fullAddress } from "@/content/site";
+import { site, addressOf, type SiteSettings } from "@/content/site";
 
 export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 
@@ -41,7 +41,8 @@ const dayMap: Record<string, string> = {
 };
 
 /** Schema.org Church with confirmed details only. */
-export function churchJsonLd() {
+export function churchJsonLd(settings: SiteSettings = site) {
+  const site = settings;
   return {
     "@context": "https://schema.org",
     "@type": "Church",
@@ -70,6 +71,6 @@ export function churchJsonLd() {
     })),
     sameAs: site.social.map((s) => s.url),
     knowsLanguage: "en",
-    hasMap: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress)}`,
+    hasMap: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addressOf(site))}`,
   };
 }

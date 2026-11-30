@@ -4,7 +4,7 @@ import { Container, PageIntro, JsonLd } from "@/components/ui";
 import { Photo } from "@/components/Photo";
 import { MapEmbed } from "@/components/MapEmbed";
 import { FollowUpForm } from "@/components/forms";
-import { fullAddress, mapsEmbed, mapsLink } from "@/content/site";
+import { addressOf, mapsEmbedOf, mapsLinkOf } from "@/content/site";
 
 export const metadata = pageMetadata({
   title: "Plan your visit",
@@ -19,7 +19,7 @@ export default async function VisitPage() {
 
   return (
     <>
-      <JsonLd data={churchJsonLd()} />
+      <JsonLd data={churchJsonLd(site)} />
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -92,13 +92,13 @@ export default async function VisitPage() {
             <h2 id="find-us" className="text-3xl">
               How to find us
             </h2>
-            <address className="mt-5 text-lg not-italic leading-relaxed">{fullAddress}</address>
+            <address className="mt-5 text-lg not-italic leading-relaxed">{addressOf(site)}</address>
             <p className="mt-4 text-muted">
               Google Maps shows the best public transport route from wherever you are.
             </p>
           </div>
           <div className="overflow-hidden rounded-sm lg:col-span-8">
-            <MapEmbed embedUrl={mapsEmbed} linkUrl={mapsLink} address={fullAddress} />
+            <MapEmbed embedUrl={mapsEmbedOf(site)} linkUrl={mapsLinkOf(site)} address={addressOf(site)} />
           </div>
         </Container>
       </section>

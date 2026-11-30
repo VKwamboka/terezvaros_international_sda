@@ -1,30 +1,46 @@
 # Terézváros International SDA Church — website
 
-The public website and (from Phase 2) the admin platform for Terézváros International SDA Church, Budapest.
+The public website and content dashboard for Terézváros International SDA Church, Budapest.
 
-Built with Next.js 16 (App Router, TypeScript, Cache Components), Tailwind CSS 4 and self-hosted fonts. Supabase, Resend and Cloudflare Turnstile are added in Phase 2.
+The repository has two parts that deploy separately:
 
-## Status: Phase 1 complete
+| Part | Folder | Stack |
+| --- | --- | --- |
+| Website and dashboard | `/` (repository root) | Next.js 16 (App Router, Cache Components), TypeScript, Tailwind CSS 4 |
+| Church API | [`backend/`](backend/README.md) | Node.js, Express 5, TypeScript, Prisma 7, PostgreSQL, Zod |
 
-Phase 1 covers project setup, the design system and every public page. It does not yet include the database, admin login or sending forms.
+The website never touches the database. Everything goes through the API:
+- **Content** is read server-side, cached, and refreshed when someone publishes.
+- **Form submissions** are sent server-side, with the visitor's IP passed on for rate limiting.
+- **The dashboard** runs in the browser. It calls `/api/v1/*` on the website's own domain, which forwards to the API, so the sign-in cookie stays first-party.
 
-| Done in Phase 1 | Comes later |
+```
+browser ──▶ website (Next.js) ──/api/v1/*, /media/*──▶ API (Express) ──▶ PostgreSQL
+                    ▲                                        │
+                    └──── /internal/revalidate (after edits) ┘          files ──▶ disk or S3/R2
+```
+
+## Status
+
+| Done | Not yet |
 | --- | --- |
-| All public pages: Home, About, Plan Your Visit, Events and event pages, Sabbath programme with archive and A4 print view, Sermons, News, Daily verse and archive, Ministries, Photos, Testimonies, Prayer request, Join our community, Contact, Privacy, 404 | Phase 2: database, admin login, forms that actually send |
-| Forms with browser validation (Join has the student/working conditional fields) | Phase 2: spam protection, rate limiting, confirmation emails |
-| Content layer with confirmed church facts and clearly marked samples | Phase 4: content edited from the dashboard |
-| SEO: per-page titles and descriptions, canonical URLs, Open Graph, `sitemap.xml`, `robots.txt`, Church, Event, FAQ and BlogPosting structured data | Phase 5: Search Console, Lighthouse tuning |
-| Security headers, click-to-load Google Maps, no cookies | Phase 5: Content-Security-Policy |
+| Every public page, design system, SEO, structured data, security headers | Sign-in second factor (TOTP) for administrators |
+| Church API: PostgreSQL schema and migrations, sessions, roles (admin, editor), CSRF, rate limits, audit log | Sending newsletters (subscribers are collected with double opt-in) |
+| Dashboard: announcements, events (posters, cancel/complete), Sabbath programmes, sermons, news, ministries, gallery albums, daily verses, FAQs, beliefs, leaders, church details, media library, users, activity log | Data export (CSV) for the inbox |
+| Forms that save with consent records and send emails: join, contact, prayer, testimony, visitor follow-up, newsletter | Church-management modules (members, attendance, groups, finances, volunteers, reports) |
+| Publish scheduling, archive, moderation of testimonies | |
+
+If `API_URL` is not set, the website runs on the sample content bundled in `src/content/`. The forms then ask people to email instead, and the dashboard shows that it isn't connected.
 
 ## Run it locally
 
-Requires Node.js 20 or later.
+You need Node.js 22.18 or later and PostgreSQL 14 or later. Start the API first; see [backend/README.md](backend/README.md).
 
 ```bash
 npm install
-cp .env.example .env.local
-npm run dev          # http://localhost:3000
-npm run build && npm start   # production build
+cp .env.example .env.local     # set API_URL and INTERNAL_API_KEY (the same value as in backend/.env)
+npm run dev                    # http://localhost:3000, dashboard at /admin
+npm run build && npm start     # production build
 npm run lint
 ```
 
@@ -32,20 +48,22 @@ npm run lint
 
 ```
 src/
-  app/                 one folder per page (App Router)
-  components/          shared UI: header, footer, programme, forms, map, photo
-  content/             church facts and sample content (Phase 1 data source)
-    site.ts            name, address, service times, email, social links, giving details
-    programmes.ts      Sabbath programmes (sample: 29 August 2026 bulletin)
-    events.ts          Sabbath worship and online Vespers (weekly)
-    library.ts         verses, posts, ministries, leaders, beliefs, FAQs, photo albums
+  app/                   one folder per page (App Router)
+    admin/               the dashboard: (auth) sign-in pages, (dashboard) everything behind sign-in
+    actions/forms.ts     server actions for the public forms; they call the API
+    internal/revalidate  the API calls this after content changes
+  components/            shared UI: header, footer, programme, forms, map, photo
+    admin/               dashboard UI; resources.ts describes every editable content type
+  content/               church facts and sample content: the fallback and the seed source
   lib/
-    content.ts         the ONLY way pages read content; swapped to Supabase in Phase 4
-    dates.ts           Budapest-time date helpers
-    seo.ts             metadata and structured-data helpers
+    content.ts           the ONLY way pages read content (API, with bundled fallback)
+    api/                 the single API client (server, browser, session)
+    dates.ts             Budapest-time date helpers
+    seo.ts               metadata and structured-data helpers
+backend/                 the church API (own package, tests and docs)
 public/
-  images/              church photos, converted to WebP (max 1800 px)
-  fonts/               Source Serif 4 and Figtree (latin + latin-ext for Hungarian)
+  images/                church photos (WebP, max 1800 px); registered as media by the API seed
+  fonts/                 self-hosted fonts
 ```
 
 ## Placeholders
@@ -70,19 +88,21 @@ Samples are labelled too: the 29 August programme, the welcome article and the f
 
 ## Environment variables
 
-| Variable | Purpose |
+Website variables are listed in `.env.example` and API variables in `backend/.env.example`. Secrets never use the `NEXT_PUBLIC_` prefix.
+
+| Website variable | Purpose |
 | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | Full site address, used for canonical URLs, the sitemap and structured data |
-| `NEXT_PUBLIC_SITE_INDEXING` | Set to `true` only at launch on the final domain. Until then every page is `noindex` and `robots.txt` blocks crawlers |
+| `NEXT_PUBLIC_SITE_INDEXING` | Set to `true` only at launch on the final domain. Until then every page is `noindex` and `robots.txt` blocks crawlers. |
+| `API_URL` | The API's address, server-side only |
+| `INTERNAL_API_KEY` | Shared secret with the API (for form submissions and page refreshes) |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Cloudflare Turnstile site key for the forms |
+| `MEDIA_PUBLIC_BASE_URL` | Only when uploads are served from a bucket or CDN |
 
-Phase 2 adds the Supabase, Resend and Turnstile keys. Server-side keys never use the `NEXT_PUBLIC_` prefix.
+## Deploying
 
-## Deploying (preview)
-
-1. Create a GitHub organisation and a Vercel account with the church Gmail, then push this repository there.
-2. Import the repository in Vercel, set `NEXT_PUBLIC_SITE_URL` to the Vercel address and leave `NEXT_PUBLIC_SITE_INDEXING` unset.
-3. Every push to `main` redeploys automatically.
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Every account (GitHub, hosting, database, storage, email, domain) is opened with the church's communications Gmail, so the church owns everything.
 
 ## Photos
 
-The photos supplied by the church are cleared for use. To add one, convert it to WebP (max 1800 px wide), put it in `public/images/`, and add its width and height to `src/content/image-meta.json`. From Phase 4 admins upload photos in the dashboard and this happens automatically.
+The photos supplied by the church are cleared for use. To add one, convert it to WebP (max 1800 px wide), put it in `public/images/`, and add its width and height to `src/content/image-meta.json`. Admins can also upload photos in the dashboard (Media library); those are stored by the API and need no code change.

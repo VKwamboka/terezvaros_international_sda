@@ -35,7 +35,8 @@ export default async function EventsPage() {
             Regular gatherings
           </h2>
           <ul className="mt-12 grid gap-5 md:grid-cols-2">
-            {events.map((e) => (
+            {/* Weekly series only; one-off events appear in the calendar below. */}
+            {events.filter((e) => e.recurrence).map((e) => (
               <li key={e.slug} className="reveal">
                 <Link href={`/events/${e.slug}`} className="group relative isolate flex aspect-[4/5] items-end overflow-hidden p-8 text-white no-underline sm:aspect-[5/4] sm:p-10">
                   {e.image ? (
